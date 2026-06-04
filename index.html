@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitness Snakes & Ladders</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --orange: #e8541a; --orange-light: #fff3ee;
+    --green: #15803d;  --green-light: #f0fdf4;
+    --red: #dc2626;    --red-light: #fef2f2;
+    --blue: #1d4ed8;   --blue-light: #eff6ff;
+    --gold: #d97706;
+    --surface: #fffcf9; --surface2: #f5f0ea;
+    --border: rgba(0,0,0,0.09);
+    --text: #1c1917; --text2: #78716c;
+    --radius: 14px;
+  }
+  body { font-family: 'Nunito', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+  /* ── WELCOME ── */
+  #welcomeScreen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(145deg, #fff8f4 0%, #fef3e8 50%, #f0fdf4 100%); padding: 24px;
+  }
+  .welcome-card {
+    background: #fff; border-radius: 24px; padding: 48px 40px; max-width: 480px; width: 100%;
+    box-shadow: 0 4px 40px rgba(232,84,26,0.1), 0 1px 4px rgba(0,0,0,0.06); text-align: center;
+  }
+  .big-emoji { font-size: 64px; line-height: 1; margin-bottom: 20px; display: block; }
+  .welcome-card h1 { font-family: 'DM Serif Display', serif; font-size: 30px; margin-bottom: 8px; line-height: 1.2; }
+  .welcome-card > p { font-size: 15px; color: var(--text2); line-height: 1.6; margin-bottom: 28px; }
+  .welcome-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--text2); font-size: 12px; font-weight: 700; }
+  .welcome-divider::before, .welcome-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .welcome-input {
+    width: 100%; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 14px; font-family: 'Nunito', sans-serif; background: var(--surface); color: var(--text);
+    outline: none; margin-bottom: 10px; transition: border-color 0.2s;
+  }
+  .welcome-input:focus { border-color: var(--orange); }
+  .btn-enter {
+    width: 100%; padding: 14px; background: var(--orange); color: #fff; border: none;
+    border-radius: 10px; font-size: 15px; font-weight: 700; font-family: 'Nunito', sans-serif;
+    cursor: pointer; transition: background 0.2s; margin-bottom: 10px;
+  }
+  .btn-enter:hover { background: #c94e1e; }
+  .btn-view {
+    width: 100%; padding: 12px; background: transparent; color: var(--text2);
+    border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px;
+    font-family: 'Nunito', sans-serif; cursor: pointer; transition: all 0.2s; font-weight: 600;
+  }
+  .btn-view:hover { border-color: var(--orange); color: var(--orange); }
+  .hint { font-size: 12px; color: var(--text2); margin-top: 14px; line-height: 1.5; }
+  .hint a { color: var(--orange); }
+  .login-error { font-size: 13px; color: var(--red); font-weight: 700; margin-top: 8px; display: none; }
+
+  /* ── TOPBAR ── */
+  #mainApp { display: none; }
+  .topbar {
+    background: #fff; border-bottom: 1px solid var(--border); padding: 0 24px;
+    display: flex; align-items: center; gap: 12px; height: 60px; position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-logo { font-size: 24px; }
+  .topbar-title { font-family: 'DM Serif Display', serif; font-size: 20px; flex: 1; }
+  .mode-pill { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .pill-admin  { background: #fff3ee; color: var(--orange); }
+  .pill-viewer { background: var(--green-light); color: var(--green); }
+  .topbar-btn {
+    padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); background: transparent;
+    font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Nunito', sans-serif;
+    color: var(--text2); transition: all 0.15s;
+  }
+  .topbar-btn:hover { background: var(--surface2); color: var(--text); }
+  .topbar-spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--orange); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #statusMsg { font-size: 13px; color: var(--text2); font-weight: 600; min-width: 80px; text-align: right; }
+
+  /* ── LAYOUT ── */
+  .layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; padding: 24px; max-width: 1100px; margin: 0 auto; }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--surface2); padding: 4px; border-radius: 10px; width: fit-content; flex-wrap: wrap; }
+  .tab { padding: 7px 16px; border-radius: 7px; border: none; background: transparent; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text2); font-family: 'Nunito', sans-serif; transition: all 0.15s; }
+  .tab.active { background: #fff; color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── CARDS ── */
+  .card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+  .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 14px; color: var(--text); }
+
+  /* ── BOARD ── */
+  #boardCanvas { width: 100%; display: block; border-radius: 10px; }
+
+  /* ── LEADERBOARD ── */
+  .lb-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .rank { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+  .r1 { background: #fbbf24; color: #78350f; } .r2 { background: #94a3b8; color: #1e293b; }
+  .r3 { background: #c97c3a; color: #fff; }    .r-other { background: var(--surface2); color: var(--text2); }
+  .player-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; flex-shrink: 0; }
+  .lb-name { flex: 1; font-size: 14px; font-weight: 600; }
+  .lb-pos { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .pos-done { background: #fff3ee; color: var(--orange); } .pos-normal { background: var(--blue-light); color: var(--blue); }
+  .snl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .snl-chip { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; font-weight: 600; }
+
+  /* ── FORMS ── */
+  .fr { margin-bottom: 12px; }
+  label { font-size: 12px; font-weight: 700; color: var(--text2); display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  input[type=text], input[type=number], input[type=date], input[type=password], select, textarea {
+    width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 9px;
+    background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600;
+    font-family: 'Nunito', sans-serif; outline: none; transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--orange); }
+  textarea { font-family: monospace; font-size: 12px; }
+  .btn { padding: 9px 18px; border-radius: 9px; border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s; font-family: 'Nunito', sans-serif; }
+  .btn:hover { background: var(--surface2); }
+  .btn-primary { background: var(--orange); color: #fff; border-color: var(--orange); }
+  .btn-primary:hover { background: #c94e1e; }
+  .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-green:hover { background: #166534; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-danger { color: var(--red); border-color: transparent; background: transparent; }
+  .row { display: flex; gap: 8px; align-items: center; }
+
+  /* ── TABLES ── */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { font-size: 11px; font-weight: 700; color: var(--text2); text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.05em; }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--border); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .scroll { max-height: 280px; overflow-y: auto; }
+
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .b-green { background: var(--green-light); color: var(--green); }
+  .b-orange { background: #fff3ee; color: var(--orange); }
+  .b-blue { background: var(--blue-light); color: var(--blue); }
+  .b-red { background: var(--red-light); color: var(--red); }
+  .b-gray { background: var(--surface2); color: var(--text2); }
+
+  /* ── DICE ── */
+  .dice-wrap { display: flex; gap: 16px; justify-content: center; margin: 20px 0; }
+  .die { width: 64px; height: 64px; background: #fff; border: 2px solid var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+  .die.rolling { animation: roll 0.4s ease; }
+  @keyframes roll { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-15deg)} 75%{transform:rotate(15deg)} }
+
+  /* ── HOW TO ── */
+  .how-section { background: var(--surface2); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+  .how-section h4 { font-size: 14px; font-weight: 800; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .how-section p, .how-section li { font-size: 13px; color: var(--text2); line-height: 1.65; font-weight: 600; }
+  .how-section ul { padding-left: 18px; }
+  .how-section li { margin-bottom: 4px; }
+  .how-section code { background: #fff; border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 12px; }
+
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; margin-right: 6px; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .alert { padding: 10px 14px; border-radius: 9px; font-size: 13px; margin-bottom: 12px; font-weight: 600; }
+  .alert-orange { background: #fff3ee; color: #c94e1e; border: 1px solid #fed7aa; }
+  .alert-green  { background: var(--green-light); color: var(--green); border: 1px solid #bbf7d0; }
+  .alert-blue   { background: var(--blue-light);  color: var(--blue);  border: 1px solid #bfdbfe; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .checkbox-row input { width: auto; }
+  .snl-table-wrap { max-height: 200px; overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════
+     WELCOME / LOGIN
+═══════════════════════════════════════════════════════════════ -->
+<div id="welcomeScreen">
+  <div class="welcome-card">
+    <span class="big-emoji">🐍🪜</span>
+    <h1>Fitness Snakes &amp; Ladders</h1>
+    <p>Group fitness challenge board. See who's climbing ladders and who's been bitten by a snake!</p>
+
+    <button class="btn-view" onclick="doViewOnly()">👀 View the board</button>
+    <p class="hint" style="margin-bottom:0;">Participants — just click above, no password needed.</p>
+
+    <div class="welcome-divider">Admin login</div>
+
+    <input class="welcome-input" type="text"     id="loginRepo"  placeholder="owner/repo  (e.g. jane/fitness-snl)">
+    <input class="welcome-input" type="password" id="loginToken" placeholder="GitHub Personal Access Token">
+    <button class="btn-enter" onclick="doAdminLogin()">⚙️ Admin login</button>
+    <div class="login-error" id="loginError"></div>
+
+    <p class="hint">
+      Token needs <strong>Contents: Read &amp; write</strong> scope on this repo.<br>
+      <a href="#" onclick="showTokenHelp()">How do I create a token?</a>
+    </p>
+  </div>
+</div>
+
+<!-- Token help modal -->
+<div id="tokenHelp" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:999;display:none;align-items:center;justify-content:center;padding:24px;">
+  <div style="background:#fff;border-radius:20px;padding:32px;max-width:500px;width:100%;max-height:80vh;overflow-y:auto;">
+    <h2 style="font-family:'DM Serif Display',serif;margin-bottom:16px;">Creating a GitHub Token</h2>
+    <ol style="padding-left:20px;font-size:14px;line-height:1.8;font-weight:600;color:var(--text2);">
+      <li>Go to <strong>github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong></li>
+      <li>Click <strong>Generate new token</strong></li>
+      <li>Set a name (e.g. <em>fitness-snl-admin</em>) and expiration</li>
+      <li>Under <strong>Repository access</strong>, choose <em>Only select repositories</em> and pick this repo</li>
+      <li>Under <strong>Permissions → Repository permissions → Contents</strong>, set to <strong>Read and write</strong></li>
+      <li>Click <strong>Generate token</strong> and copy it</li>
+    </ol>
+    <p style="font-size:13px;color:var(--text2);margin-top:14px;font-weight:600;">Each admin creates their own token. Tokens are never sent anywhere except the GitHub API.</p>
+    <button class="btn btn-primary" style="margin-top:18px;width:100%;" onclick="document.getElementById('tokenHelp').style.display='none'">Got it</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════════════════════════════ -->
+<div id="mainApp">
+  <div class="topbar">
+    <span class="topbar-logo">🐍🪜</span>
+    <span class="topbar-title">Fitness Snakes &amp; Ladders</span>
+    <div id="spinnerWrap" style="display:none;"><div class="topbar-spinner"></div></div>
+    <span id="statusMsg"></span>
+    <span class="mode-pill" id="modePill"></span>
+    <button class="topbar-btn" onclick="refreshData()">↻ Refresh</button>
+    <button class="topbar-btn" onclick="doLogout()">Exit</button>
+  </div>
+
+  <div style="padding: 20px 24px 0; max-width: 1100px; margin: 0 auto;">
+    <div class="tabs" id="tabBar"></div>
+  </div>
+
+  <!-- BOARD -->
+  <div class="tab-content active" id="tab-board">
+    <div class="layout">
+      <div>
+        <div class="card" style="margin-bottom:0;">
+          <h3><span class="status-dot"></span>Live board</h3>
+          <canvas id="boardCanvas" width="540" height="540"></canvas>
+        </div>
+      </div>
+      <div>
+        <div class="card"><h3>🏆 Leaderboard</h3><div id="leaderboard"></div></div>
+        <div class="card"><h3>Snakes &amp; ladders</h3><div class="snl-grid" id="snlDisplay"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW TO USE -->
+  <div class="tab-content" id="tab-howto">
+    <div style="max-width:700px;margin:0 auto;padding:24px;">
+      <div class="how-section">
+        <h4>🎯 What is this?</h4>
+        <p>Your group fitness challenge board! Classes earn you points, points move your token. Land on a ladder → leap ahead. Land on a snake → slide back. First to square 100 wins!</p>
+      </div>
+      <div class="how-section">
+        <h4>🏋️ How do I earn moves?</h4>
+        <ul>
+          <li>Attend fitness classes to earn points</li>
+          <li>Different class types earn different points (HIIT = 3pts, Yoga = 1pt, etc.)</li>
+          <li>Your coach logs attendance after each class</li>
+          <li>At the end of each week, dice are rolled — your points boost how far you move</li>
+        </ul>
+      </div>
+      <div class="how-section">
+        <h4>🎲 How does the roll work?</h4>
+        <ul>
+          <li>Two dice are rolled (total 2–12)</li>
+          <li>Players who attended classes move: <code>dice total × bonus from points</code></li>
+          <li>Players with zero points this week don't move</li>
+          <li>Weekly points reset to zero after each roll</li>
+        </ul>
+      </div>
+      <div class="how-section">
+        <h4>🐍🪜 Snakes &amp; ladders</h4>
+        <ul>
+          <li>Land on the bottom of a <strong>ladder</strong> → climb to the top</li>
+          <li>Land on the head of a <strong>snake</strong> → slide to the tail</li>
+        </ul>
+      </div>
+      <div class="how-section">
+        <h4>👀 Staying up to date</h4>
+        <p>Hit <strong>↻ Refresh</strong> in the top bar to fetch the latest board. Admins: changes you save are committed to the GitHub repo instantly and visible to everyone on their next refresh.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYERS (admin) -->
+  <div class="tab-content" id="tab-players">
+    <div style="max-width:900px;margin:0 auto;padding:0 24px 24px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+        <div class="card">
+          <h3>Add player</h3>
+          <div class="fr"><label>Name</label><input type="text" id="playerName" placeholder="e.g. Sarah Johnson"></div>
+          <div class="fr"><label>Colour</label><div id="colorPicker" style="display:flex;gap:8px;flex-wrap:wrap;"></div></div>
+          <button class="btn btn-primary" onclick="addPlayer()" style="width:100%;">Add player</button>
+        </div>
+        <div class="card">
+          <h3>Bulk import</h3>
+          <div class="fr"><label>One name per line</label><textarea id="bulkNames" rows="5" placeholder="Alice&#10;Bob&#10;Charlie"></textarea></div>
+          <button class="btn btn-green" onclick="bulkImport()" style="width:100%;">Import</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>All players <span id="playerCount" class="badge b-orange" style="margin-left:6px;">0</span></h3>
+        <div class="scroll"><table>
+          <thead><tr><th>Player</th><th>Position</th><th>Total pts</th><th>Classes</th><th>Week pts</th><th></th></tr></thead>
+          <tbody id="playerTable"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATTENDANCE (admin) -->
+  <div class="tab-content" id="tab-attendance">
+    <div style="max-width:900px;margin:0 auto;padding:0 24px 24px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+        <div class="card">
+          <h3>Log attendance</h3>
+          <div class="fr"><label>Date</label><input type="date" id="attDate"></div>
+          <div class="fr"><label>Class type</label><select id="classType"></select></div>
+          <div class="fr"><label>Attendees</label>
+            <div id="attendeeBoxes" style="max-height:200px;overflow-y:auto;border:1.5px solid var(--border);border-radius:9px;padding:10px;"></div>
+          </div>
+          <button class="btn btn-primary" onclick="logAttendance()" style="width:100%;">Log attendance</button>
+        </div>
+        <div class="card">
+          <h3>CSV upload</h3>
+          <div class="alert alert-orange" style="font-size:12px;"><strong>Format:</strong> date,class_type,player_name<br>e.g. 2025-01-06,HIIT,Alice</div>
+          <div class="fr"><textarea id="csvData" rows="7" placeholder="date,class_type,player_name&#10;2025-01-06,HIIT,Alice&#10;2025-01-06,Yoga,Bob"></textarea></div>
+          <button class="btn btn-green" onclick="importCSV()" style="width:100%;">Import CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Attendance log</h3>
+        <div class="scroll"><table>
+          <thead><tr><th>Date</th><th>Class</th><th>Player</th><th>Points</th></tr></thead>
+          <tbody id="attendanceLog"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROLL (admin) -->
+  <div class="tab-content" id="tab-roll">
+    <div style="max-width:900px;margin:0 auto;padding:0 24px 24px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+        <div class="card" style="text-align:center;">
+          <h3 style="text-align:center;">Weekly dice roll</h3>
+          <p style="font-size:13px;color:var(--text2);margin-bottom:8px;">Points earned this week scale movement. Zero points = no move.</p>
+          <div class="dice-wrap"><div class="die" id="d1">?</div><div class="die" id="d2">?</div></div>
+          <div style="font-size:14px;color:var(--text2);font-weight:700;margin-bottom:18px;" id="rollSummary">Click Roll to move players</div>
+          <button class="btn btn-primary" style="width:100%;padding:14px;font-size:16px;" onclick="doWeeklyRoll()">🎲 Roll dice!</button>
+          <button class="btn btn-sm" style="margin-top:10px;width:100%;" onclick="resetWeek()">Reset this week's points</button>
+        </div>
+        <div class="card"><h3>This week's points</h3><div id="weekResults"></div></div>
+      </div>
+      <div class="card">
+        <h3>Roll history</h3>
+        <div class="scroll"><table>
+          <thead><tr><th>Week</th><th>Date</th><th>Dice</th><th>Moves</th></tr></thead>
+          <tbody id="rollHistory"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS (admin) -->
+  <div class="tab-content" id="tab-settings">
+    <div style="max-width:900px;margin:0 auto;padding:0 24px 24px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+        <div class="card">
+          <h3>Class types &amp; points</h3>
+          <div class="row fr">
+            <input type="text" id="newClassName" placeholder="Class name" style="flex:1;">
+            <input type="number" id="newClassPoints" value="2" min="1" max="10" style="width:70px;">
+            <button class="btn btn-primary btn-sm" onclick="addClass()">Add</button>
+          </div>
+          <div class="scroll"><table>
+            <thead><tr><th>Class</th><th>Points</th><th></th></tr></thead>
+            <tbody id="classTable"></tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <h3>Snakes &amp; ladders</h3>
+          <div class="row fr">
+            <input type="number" id="snlFrom" placeholder="From" style="width:65px;">
+            <span style="font-size:13px;color:var(--text2);font-weight:700;">→</span>
+            <input type="number" id="snlTo" placeholder="To" style="width:65px;">
+            <select id="snlType" style="width:100px;"><option value="ladder">Ladder</option><option value="snake">Snake</option></select>
+            <button class="btn btn-primary btn-sm" onclick="addSnL()">Add</button>
+          </div>
+          <div class="snl-table-wrap"><table>
+            <thead><tr><th>From</th><th>Type</th><th>To</th><th></th></tr></thead>
+            <tbody id="snlTable"></tbody>
+          </table></div>
+          <button class="btn btn-sm" style="width:100%;margin-top:8px;" onclick="resetSnL()">Reset to defaults</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Multi-admin setup</h3>
+        <div class="alert alert-blue" style="font-size:13px;">
+          Each admin logs in with their own GitHub Personal Access Token — no shared password needed.
+          All admins write to the same <code>data.json</code> file in the repo, so everyone stays in sync.
+          Participants just visit the page and click "View the board" — no token required.
+        </div>
+        <div class="alert alert-green" style="font-size:13px;">
+          <strong>Your token is never stored.</strong> It lives only in memory for this browser session and is cleared when you exit.
+        </div>
+      </div>
+      <div class="card">
+        <h3>Data</h3>
+        <div class="row">
+          <button class="btn btn-sm" onclick="exportData()">⬇ Export JSON backup</button>
+          <button class="btn btn-sm btn-danger" onclick="clearAll()">Clear all data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════════════════ -->
+<script>
+// ─── CONFIG ────────────────────────────────────────────────────────────────────
+// The app reads data.json from this repo. When running on GitHub Pages the repo
+// is inferred automatically from window.location. You only need to change this
+// if you're hosting the HTML somewhere other than the repo's own Pages URL.
+const DATA_FILE = 'data.json';
+
+// ─── CONSTANTS ─────────────────────────────────────────────────────────────────
+const COLORS  = ['#e85d26','#2563eb','#16a34a','#9333ea','#db2777','#0891b2','#ea580c','#4f46e5','#059669','#dc2626','#d97706','#0284c7'];
+const FACES   = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+const DEFAULT_SNL = {4:14,9:31,20:38,28:84,40:59,51:67,63:81,71:91,17:7,54:34,62:19,64:60,87:24,93:73,95:75,99:78};
+const ADMIN_TABS  = [{id:'board',label:'📋 Board'},{id:'players',label:'👥 Players'},{id:'attendance',label:'📋 Attendance'},{id:'roll',label:'🎲 Weekly roll'},{id:'settings',label:'⚙️ Settings'},{id:'howto',label:'❓ How to use'}];
+const PUBLIC_TABS = [{id:'board',label:'📋 Board'},{id:'howto',label:'❓ How to use'}];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────────
+let isAdmin = false;
+let ghToken = null;   // PAT — held in memory only, never persisted
+let ghRepo  = null;   // "owner/repo"
+let ghSha   = null;   // SHA of data.json's latest blob (needed for PUT)
+let selectedColor = COLORS[0];
+
+let state = {
+  players:[], attendance:[], rolls:[], currentWeek:1,
+  snl:{...DEFAULT_SNL},
+  classes:[
+    {id:'hiit',name:'HIIT',points:3},{id:'yoga',name:'Yoga',points:1},
+    {id:'spin',name:'Spin',points:2},{id:'strength',name:'Strength',points:2},
+    {id:'boxing',name:'Boxing',points:3},{id:'pilates',name:'Pilates',points:2}
+  ]
+};
+
+// ─── GITHUB API ────────────────────────────────────────────────────────────────
+// Derive the raw URL for data.json based on the current Pages URL.
+// Works for both  username.github.io/repo  and  username.github.io  (root Pages).
+function getRawDataUrl() {
+  // If we know the repo (admin mode), use API
+  if (ghRepo) return `https://api.github.com/repos/${ghRepo}/contents/${DATA_FILE}`;
+  // Viewer mode: fetch raw file. Try to derive from location.
+  const loc = window.location;
+  // GitHub Pages URL pattern: https://<owner>.github.io/<repo>/
+  const m = loc.hostname.match(/^(.+)\.github\.io$/);
+  if (m) {
+    const owner = m[1];
+    const pathParts = loc.pathname.split('/').filter(Boolean);
+    const repo = pathParts[0] || owner + '.github.io';
+    return `https://raw.githubusercontent.com/${owner}/${repo}/main/${DATA_FILE}`;
+  }
+  // Local dev fallback
+  return DATA_FILE;
+}
+
+async function ghFetch(url, opts = {}) {
+  const headers = { 'Accept': 'application/vnd.github+json', ...opts.headers };
+  if (ghToken) headers['Authorization'] = `Bearer ${ghToken}`;
+  const res = await fetch(url, { ...opts, headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function loadFromGitHub() {
+  if (ghRepo && ghToken) {
+    // Admin: use authenticated API to get file + SHA
+    const url = `https://api.github.com/repos/${ghRepo}/contents/${DATA_FILE}`;
+    const file = await ghFetch(url);
+    ghSha = file.sha;
+    const decoded = atob(file.content.replace(/\n/g, ''));
+    return JSON.parse(decoded);
+  } else {
+    // Viewer: raw URL, cache-busted
+    const url = getRawDataUrl() + '?t=' + Date.now();
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Could not load data (${res.status})`);
+    return res.json();
+  }
+}
+
+async function saveToGitHub() {
+  if (!ghToken || !ghRepo) throw new Error('Not in admin mode');
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(state, null, 2))));
+  const url = `https://api.github.com/repos/${ghRepo}/contents/${DATA_FILE}`;
+  const body = {
+    message: `chore: update game state [${new Date().toISOString().slice(0,16)}]`,
+    content,
+    sha: ghSha,
+  };
+  const res = await ghFetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  ghSha = res.content.sha; // update SHA for next save
+}
+
+// ─── AUTH ──────────────────────────────────────────────────────────────────────
+async function doAdminLogin() {
+  const repo  = document.getElementById('loginRepo').value.trim();
+  const token = document.getElementById('loginToken').value.trim();
+  const errEl = document.getElementById('loginError');
+  errEl.style.display = 'none';
+
+  if (!repo || !token) { showLoginError('Please enter both repo and token.'); return; }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { showLoginError('Repo should be in the format owner/repo'); return; }
+
+  showSpinner(true);
+  ghRepo  = repo;
+  ghToken = token;
+
+  try {
+    const data = await loadFromGitHub();
+    mergeState(data);
+    isAdmin = true;
+    enterApp();
+  } catch (e) {
+    ghRepo = ghToken = null;
+    showLoginError('Login failed: ' + e.message);
+  } finally { showSpinner(false); }
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+async function doViewOnly() {
+  isAdmin = false; ghToken = null; ghRepo = null;
+  showSpinner(true);
+  try {
+    const data = await loadFromGitHub();
+    mergeState(data);
+  } catch(e) {
+    // If load fails (e.g. local dev), just use defaults
+    console.warn('Could not load remote data:', e.message);
+  } finally { showSpinner(false); }
+  enterApp();
+}
+
+function doLogout() {
+  ghToken = null; ghRepo = null; ghSha = null; isAdmin = false;
+  document.getElementById('mainApp').style.display = 'none';
+  document.getElementById('welcomeScreen').style.display = 'flex';
+  document.getElementById('loginToken').value = '';
+}
+
+function enterApp() {
+  document.getElementById('welcomeScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = '';
+  document.getElementById('modePill').textContent  = isAdmin ? '⚙️ Admin' : '👀 Viewer';
+  document.getElementById('modePill').className    = 'mode-pill ' + (isAdmin ? 'pill-admin' : 'pill-viewer');
+  buildTabs();
+  const attDate = document.getElementById('attDate');
+  if (attDate) attDate.value = new Date().toISOString().split('T')[0];
+  renderAll();
+}
+
+function mergeState(data) {
+  state = { ...state, ...data };
+  if (!state.snl || !Object.keys(state.snl).length) state.snl = { ...DEFAULT_SNL };
+}
+
+// ─── STORAGE ───────────────────────────────────────────────────────────────────
+async function saveState() {
+  showSpinner(true);
+  try {
+    await saveToGitHub();
+    setStatus('Saved ✓');
+  } catch(e) {
+    setStatus('Save failed: ' + e.message, true);
+  } finally { showSpinner(false); }
+}
+
+async function refreshData() {
+  showSpinner(true);
+  try {
+    const data = await loadFromGitHub();
+    mergeState(data);
+    renderAll();
+    setStatus('Refreshed');
+  } catch(e) {
+    setStatus('Refresh failed', true);
+  } finally { showSpinner(false); }
+}
+
+// ─── UI HELPERS ────────────────────────────────────────────────────────────────
+function setStatus(msg, err) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg; el.style.color = err ? '#dc2626' : '#78716c';
+  if (msg) setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 4000);
+}
+function showSpinner(v) { document.getElementById('spinnerWrap').style.display = v ? 'flex' : 'none'; }
+function showTokenHelp() { document.getElementById('tokenHelp').style.display = 'flex'; return false; }
+
+function buildTabs() {
+  const tabs = isAdmin ? ADMIN_TABS : PUBLIC_TABS;
+  document.getElementById('tabBar').innerHTML = tabs.map((t,i) =>
+    `<button class="tab${i===0?' active':''}" onclick="showTab('${t.id}')">${t.label}</button>`).join('');
+}
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById('tab-'+id); if (el) el.classList.add('active');
+  document.querySelectorAll('#tabBar .tab').forEach(el => el.classList.remove('active'));
+  const tabs = isAdmin ? ADMIN_TABS : PUBLIC_TABS;
+  const idx = tabs.findIndex(t => t.id === id);
+  const btns = document.querySelectorAll('#tabBar .tab');
+  if (btns[idx]) btns[idx].classList.add('active');
+  if (id === 'board') drawBoard();
+}
+
+function renderAll() {
+  renderColorPicker(); renderClassDropdown(); renderAttendeeBoxes();
+  renderPlayerTable(); renderClassTable(); renderSnLTable(); renderSnLDisplay();
+  renderLeaderboard(); renderAttendanceLog(); renderWeekResults(); renderRollHistory();
+  drawBoard();
+}
+
+// ─── COLOR PICKER ──────────────────────────────────────────────────────────────
+function renderColorPicker() {
+  const el = document.getElementById('colorPicker'); if (!el) return;
+  el.innerHTML = COLORS.map(c =>
+    `<div onclick="selectColor('${c}')" style="width:26px;height:26px;border-radius:50%;background:${c};cursor:pointer;border:3px solid ${c===selectedColor?'#1c1917':'transparent'};transition:border 0.1s;"></div>`).join('');
+}
+function selectColor(c) { selectedColor = c; renderColorPicker(); }
+
+// ─── PLAYERS ───────────────────────────────────────────────────────────────────
+async function addPlayer() {
+  const name = document.getElementById('playerName').value.trim();
+  if (!name) return alert('Enter a name');
+  if (state.players.find(p => p.name.toLowerCase() === name.toLowerCase())) return alert('Player already exists');
+  state.players.push({id:Date.now(), name, color:selectedColor, position:0, points:0, weekPoints:0, classes:0});
+  document.getElementById('playerName').value = '';
+  const idx = COLORS.indexOf(selectedColor); selectedColor = COLORS[(idx+1) % COLORS.length];
+  await saveState(); renderAll();
+}
+async function bulkImport() {
+  const text = document.getElementById('bulkNames').value.trim(); if (!text) return;
+  text.split(/[\n,]+/).map(n => n.trim()).filter(Boolean).forEach((name,i) => {
+    if (!state.players.find(p => p.name.toLowerCase() === name.toLowerCase()))
+      state.players.push({id:Date.now()+i, name, color:COLORS[state.players.length%COLORS.length], position:0, points:0, weekPoints:0, classes:0});
+  });
+  document.getElementById('bulkNames').value = ''; await saveState(); renderAll();
+}
+async function removePlayer(id) { state.players = state.players.filter(p => p.id !== id); await saveState(); renderAll(); }
+
+function renderPlayerTable() {
+  document.getElementById('playerCount').textContent = state.players.length;
+  const sorted = [...state.players].sort((a,b) => b.position - a.position);
+  document.getElementById('playerTable').innerHTML = sorted.map(p => `<tr>
+    <td><div style="display:flex;align-items:center;gap:8px;"><div class="player-dot" style="background:${p.color};width:24px;height:24px;font-size:11px;">${p.name[0]}</div>${p.name}</div></td>
+    <td>${p.position}/100</td><td>${p.points}</td><td>${p.classes}</td>
+    <td><span class="badge ${(p.weekPoints||0)>0?'b-green':'b-gray'}">${p.weekPoints||0}</span></td>
+    <td><button class="btn btn-sm btn-danger" onclick="removePlayer(${p.id})">✕</button></td></tr>`).join('')
+    || '<tr><td colspan="6" style="text-align:center;color:#78716c;padding:20px;">No players yet</td></tr>';
+}
+
+// ─── CLASSES ───────────────────────────────────────────────────────────────────
+async function addClass() {
+  const name = document.getElementById('newClassName').value.trim();
+  const pts  = parseInt(document.getElementById('newClassPoints').value) || 2;
+  if (!name) return;
+  if (!state.classes.find(c => c.name.toLowerCase() === name.toLowerCase()))
+    state.classes.push({id:name.toLowerCase().replace(/\s+/g,'-')+Date.now(), name, points:pts});
+  document.getElementById('newClassName').value = ''; await saveState(); renderAll();
+}
+async function removeClass(id) { state.classes = state.classes.filter(c => c.id !== id); await saveState(); renderAll(); }
+function renderClassTable() {
+  document.getElementById('classTable').innerHTML = state.classes.map(c =>
+    `<tr><td>${c.name}</td><td>${c.points} pt${c.points>1?'s':''}</td><td><button class="btn btn-sm btn-danger" onclick="removeClass('${c.id}')">✕</button></td></tr>`).join('');
+}
+function renderClassDropdown() {
+  const el = document.getElementById('classType'); if (!el) return;
+  el.innerHTML = state.classes.map(c => `<option value="${c.id}">${c.name} (${c.points}pts)</option>`).join('');
+}
+function renderAttendeeBoxes() {
+  const el = document.getElementById('attendeeBoxes'); if (!el) return;
+  el.innerHTML = state.players.length
+    ? state.players.map(p =>
+        `<label class="checkbox-row"><input type="checkbox" value="${p.id}"><div class="player-dot" style="background:${p.color};width:20px;height:20px;font-size:10px;">${p.name[0]}</div>${p.name}</label>`).join('')
+    : '<p style="font-size:12px;color:#78716c;">Add players first</p>';
+}
+
+// ─── ATTENDANCE ────────────────────────────────────────────────────────────────
+async function logAttendance() {
+  const date    = document.getElementById('attDate').value;
+  const classId = document.getElementById('classType').value;
+  const cls     = state.classes.find(c => c.id === classId);
+  if (!date || !cls) return alert('Select date and class');
+  const checked = [...document.querySelectorAll('#attendeeBoxes input:checked')].map(el => parseInt(el.value));
+  if (!checked.length) return alert('Select at least one attendee');
+  checked.forEach(pid => {
+    const p = state.players.find(x => x.id === pid);
+    if (p && !state.attendance.find(a => a.date===date && a.classId===classId && a.playerId===pid)) {
+      state.attendance.push({date, classId, className:cls.name, playerId:pid, playerName:p.name, points:cls.points});
+      p.points += cls.points; p.weekPoints = (p.weekPoints||0)+cls.points; p.classes = (p.classes||0)+1;
+    }
+  });
+  await saveState(); renderAll();
+  document.querySelectorAll('#attendeeBoxes input').forEach(el => el.checked = false);
+}
+
+async function importCSV() {
+  const text = document.getElementById('csvData').value.trim(); if (!text) return;
+  let count = 0;
+  text.split('\n').filter(l => l && !l.startsWith('date,')).forEach(line => {
+    const [date,className,playerName] = line.split(',').map(s => s && s.trim());
+    if (!date||!className||!playerName) return;
+    const cls    = state.classes.find(c => c.name.toLowerCase() === className.toLowerCase());
+    const player = state.players.find(p => p.name.toLowerCase() === playerName.toLowerCase());
+    if (cls && player && !state.attendance.find(a => a.date===date && a.classId===cls.id && a.playerId===player.id)) {
+      state.attendance.push({date, classId:cls.id, className:cls.name, playerId:player.id, playerName:player.name, points:cls.points});
+      player.points += cls.points; player.weekPoints = (player.weekPoints||0)+cls.points; player.classes = (player.classes||0)+1;
+      count++;
+    }
+  });
+  document.getElementById('csvData').value = ''; await saveState(); renderAll();
+  if (count) setStatus(`Imported ${count} records`);
+}
+
+function renderAttendanceLog() {
+  const sorted = [...state.attendance].sort((a,b) => b.date.localeCompare(a.date));
+  document.getElementById('attendanceLog').innerHTML = sorted.map(a =>
+    `<tr><td>${a.date}</td><td><span class="badge b-blue">${a.className}</span></td><td>${a.playerName}</td><td>+${a.points} pts</td></tr>`).join('')
+    || '<tr><td colspan="4" style="text-align:center;color:#78716c;padding:20px;">No attendance yet</td></tr>';
+}
+
+// ─── SNAKES & LADDERS ──────────────────────────────────────────────────────────
+async function addSnL() {
+  const from = parseInt(document.getElementById('snlFrom').value);
+  const to   = parseInt(document.getElementById('snlTo').value);
+  const type = document.getElementById('snlType').value;
+  if (!from||!to||from<1||from>99||to<2||to>100) return alert('Invalid squares');
+  if (type==='ladder'&&to<=from) return alert('Ladder must go up');
+  if (type==='snake' &&to>=from) return alert('Snake must go down');
+  state.snl[from] = to; await saveState(); renderAll();
+}
+async function removeSnL(from) { delete state.snl[from]; await saveState(); renderAll(); }
+async function resetSnL()      { state.snl = {...DEFAULT_SNL}; await saveState(); renderAll(); }
+
+function renderSnLTable() {
+  document.getElementById('snlTable').innerHTML = Object.entries(state.snl).sort((a,b)=>a[0]-b[0]).map(([f,t]) => `<tr>
+    <td>${f}</td><td><span class="badge ${t>f?'b-green':'b-red'}">${t>f?'🪜 Ladder':'🐍 Snake'}</span></td><td>${t}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="removeSnL(${f})">✕</button></td></tr>`).join('');
+}
+function renderSnLDisplay() {
+  document.getElementById('snlDisplay').innerHTML = Object.entries(state.snl).sort((a,b)=>a[0]-b[0]).map(([f,t]) =>
+    `<div class="snl-chip">${t>f?'🪜':'🐍'}<span>${f}→${t}</span></div>`).join('');
+}
+
+// ─── DICE / WEEKLY ROLL ────────────────────────────────────────────────────────
+async function doWeeklyRoll() {
+  if (!state.players.length) return alert('Add players first');
+  const d1=Math.ceil(Math.random()*6), d2=Math.ceil(Math.random()*6), total=d1+d2;
+  const el1=document.getElementById('d1'), el2=document.getElementById('d2');
+  el1.textContent=FACES[d1-1]; el2.textContent=FACES[d2-1];
+  el1.classList.add('rolling'); el2.classList.add('rolling');
+  setTimeout(()=>{ el1.classList.remove('rolling'); el2.classList.remove('rolling'); }, 400);
+  document.getElementById('rollSummary').textContent = `${d1} + ${d2} = ${total}`;
+  const moves = [];
+  state.players.forEach(p => {
+    const wpts  = p.weekPoints||0;
+    const spaces = wpts>0 ? Math.max(1, Math.round(total*(1+wpts/10))) : 0;
+    const oldPos = p.position;
+    let newPos = Math.min(100, p.position+spaces);
+    let special = null;
+    if (state.snl[newPos]) { const dest=state.snl[newPos]; special=dest>newPos?`🪜 ladder to ${dest}`:`🐍 snake to ${dest}`; newPos=dest; }
+    if (newPos>=100) { newPos=100; special=(special||'')+(special?' + ':'')+'🏆 Winner!'; }
+    p.position = newPos;
+    moves.push({name:p.name,color:p.color,from:oldPos,spaces,to:newPos,special,pts:wpts});
+  });
+  state.rolls.push({week:state.currentWeek, date:new Date().toISOString().split('T')[0], dice:[d1,d2], total, moves:[...moves]});
+  state.currentWeek++;
+  state.players.forEach(p => p.weekPoints = 0);
+  await saveState(); renderAll();
+}
+async function resetWeek() { state.players.forEach(p => p.weekPoints=0); await saveState(); renderWeekResults(); }
+
+function renderWeekResults() {
+  const sorted = [...state.players].sort((a,b) => (b.weekPoints||0)-(a.weekPoints||0));
+  document.getElementById('weekResults').innerHTML = sorted.length
+    ? sorted.map(p => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <div class="player-dot" style="background:${p.color}">${p.name[0]}</div>
+        <div style="flex:1;font-size:13px;font-weight:600;">${p.name}</div>
+        <span class="badge ${(p.weekPoints||0)>0?'b-green':'b-gray'}">${p.weekPoints||0} pts</span></div>`).join('')
+    : '<p style="font-size:13px;color:#78716c;">No players yet</p>';
+}
+function renderRollHistory() {
+  document.getElementById('rollHistory').innerHTML = [...state.rolls].reverse().map(r => `<tr>
+    <td>Wk ${r.week}</td><td>${r.date}</td><td>${r.dice[0]}+${r.dice[1]}=${r.total}</td>
+    <td style="font-size:12px;">${r.moves.map(m=>`${m.name} +${m.spaces}→${m.to}`).join(', ')}</td></tr>`).join('')
+    || '<tr><td colspan="4" style="text-align:center;color:#78716c;padding:16px;">No rolls yet</td></tr>';
+}
+
+// ─── LEADERBOARD ───────────────────────────────────────────────────────────────
+function renderLeaderboard() {
+  const sorted = [...state.players].sort((a,b) => b.position-a.position);
+  document.getElementById('leaderboard').innerHTML = sorted.length
+    ? sorted.map((p,i) => `<div class="lb-row">
+        <div class="rank ${i===0?'r1':i===1?'r2':i===2?'r3':'r-other'}">${i+1}</div>
+        <div class="player-dot" style="background:${p.color}">${p.name[0]}</div>
+        <span class="lb-name">${p.name}</span>
+        <span class="lb-pos ${p.position>=100?'pos-done':'pos-normal'}">${p.position>=100?'🏆 Done!':p.position+'/100'}</span>
+      </div>`).join('')
+    : '<p style="font-size:13px;color:#78716c;">No players yet</p>';
+}
+
+// ─── SETTINGS ──────────────────────────────────────────────────────────────────
+function exportData() {
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'fitness-snl-backup.json'; a.click();
+}
+async function clearAll() {
+  if (!confirm('Clear ALL data? This cannot be undone.')) return;
+  state = {...state, players:[], attendance:[], rolls:[], currentWeek:1, snl:{...DEFAULT_SNL}};
+  await saveState(); renderAll();
+}
+
+// ─── BOARD DRAWING ─────────────────────────────────────────────────────────────
+function sqNum(row,col) { const r=9-row; return r%2===0 ? r*10+col+1 : r*10+(9-col)+1; }
+function getXY(num,cw,ch) { const n=num-1,row=Math.floor(n/10),col=row%2===0?n%10:9-(n%10); return{x:col*cw+cw/2, y:(9-row)*ch+ch/2}; }
+
+function drawBoard() {
+  const canvas = document.getElementById('boardCanvas'); if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height, cw=W/10, ch=H/10;
+  ctx.clearRect(0,0,W,H);
+  const SQCLR = ['#fff8f5','#f0fdf4','#eff6ff','#fefce8','#fdf4ff','#fff1f2'];
+  for (let row=0;row<10;row++) {
+    for (let col=0;col<10;col++) {
+      const num=sqNum(row,col), x=col*cw, y=row*ch;
+      ctx.fillStyle=SQCLR[num%SQCLR.length]; ctx.fillRect(x+0.5,y+0.5,cw-1,ch-1);
+      ctx.strokeStyle='rgba(0,0,0,0.07)'; ctx.lineWidth=0.5; ctx.strokeRect(x+0.5,y+0.5,cw-1,ch-1);
+      ctx.fillStyle='rgba(0,0,0,0.28)'; ctx.font=`bold ${cw*0.2}px Nunito,sans-serif`;
+      ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillText(num, x+cw/2, y+4);
+    }
+  }
+  Object.entries(state.snl).forEach(([from,to]) => {
+    const f=getXY(parseInt(from),cw,ch), t=getXY(parseInt(to),cw,ch), isL=to>from;
+    ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(t.x,t.y);
+    ctx.strokeStyle=isL?'#15803d':'#dc2626'; ctx.lineWidth=2.5; ctx.setLineDash(isL?[]:[5,3]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font=`${cw*0.26}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(isL?'🪜':'🐍', (f.x+t.x)/2, (f.y+t.y)/2);
+  });
+  state.players.forEach(p => {
+    if (!p.position) return;
+    const pos=getXY(p.position,cw,ch);
+    const same=state.players.filter(x=>x.position===p.position&&x.position>0);
+    const idx=same.indexOf(p), ox=idx*12-(same.length-1)*6;
+    ctx.beginPath(); ctx.arc(pos.x+ox,pos.y,cw*0.17,0,Math.PI*2);
+    ctx.fillStyle=p.color; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.font=`bold ${cw*0.15}px Nunito,sans-serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(p.name[0],pos.x+ox,pos.y);
+  });
+  ctx.font=`${cw*0.22}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const s=getXY(1,cw,ch), e=getXY(100,cw,ch);
+  ctx.fillText('🏁',s.x,s.y+ch*0.22); ctx.fillText('🏆',e.x,e.y+ch*0.22);
+}
+
+// ─── BOOT ──────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => { renderColorPicker(); });
+</script>
+</body>
+</html>
